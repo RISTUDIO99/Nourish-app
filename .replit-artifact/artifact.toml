@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/nourish-mobile/"
+title = "Nourish Mobile"
+description = "The dedicated Nourish iPhone app for the RA and chronic illness meal plan."
+version = "1.0.0"
+id = "artifacts/nourish-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/nourish-mobile/" ]
+localPort = 22067
+
+[services.development]
+run = "pnpm --filter @workspace/nourish-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/nourish-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/nourish-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22067"
+BASE_PATH = "/nourish-mobile/"

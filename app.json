@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Nourish Mobile",
+    "slug": "nourish-app",
+    "version": "1.4.3",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "nourish-mobile",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.replit.nourish",
+      "buildNumber": "87"
+    },
+    "android": {
+      "package": "com.ristudio.nourish",
+      "versionCode": 8
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/",
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F0E8"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "owner": "jojo16467",
+    "extra": {
+      "eas": {
+        "projectId": "8f259da7-0d7c-480b-8f48-7c862d2bb34f"
+      }
+    }
+  }
+}

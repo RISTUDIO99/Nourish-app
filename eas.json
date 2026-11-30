@@ -1,0 +1,10 @@
+{
+  "build": {
+    "production": {
+      "distribution": "store",
+      "ios": {
+        "image": "sdk-58"
+      }
+    }
+  }
+}

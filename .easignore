@@ -1,0 +1,1 @@
+# EAS Build: exclude generated and unneeded files (dependencies are installed fresh on EAS builders)node_modulesrelease-downloads.expodistweb-buildstatic-buildexpo-env.d.tsiosandroid.gitplaywright-reporttest-resultse2e.vercel*.tsbuildinfo.metro-health-check*

@@ -1,0 +1,39 @@
+appId: ${MAESTRO_APP_ID}
+---
+- launchApp:
+    clearState: true
+
+- tapOn:
+    id: meal-card-golden-salmon-bowl
+- tapOn:
+    id: save-plan
+- tapOn:
+    id: plan-name-input
+- eraseText: 100
+- inputText: "Native deletion safety ${MAESTRO_TEST_ID}"
+- tapOn:
+    id: confirm-save-plan
+
+- assertVisible: "Native deletion safety ${MAESTRO_TEST_ID}"
+- tapOn:
+    text: "Delete Native deletion safety ${MAESTRO_TEST_ID}"
+- assertVisible:
+    id: delete-plan-dialog
+- assertVisible: "Delete saved plan?"
+
+- tapOn:
+    id: cancel-delete-plan
+- assertNotVisible:
+    id: delete-plan-dialog
+- assertVisible: "Native deletion safety ${MAESTRO_TEST_ID}"
+
+- tapOn:
+    text: "Delete Native deletion safety ${MAESTRO_TEST_ID}"
+- tapOn:
+    id: confirm-delete-plan
+- assertNotVisible: "Native deletion safety ${MAESTRO_TEST_ID}"
+
+- stopApp
+- launchApp
+- tapOn: "Saved"
+- assertNotVisible: "Native deletion safety ${MAESTRO_TEST_ID}"
