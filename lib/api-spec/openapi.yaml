@@ -1,0 +1,391 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: trial
+    description: Account trial operations
+  - name: content
+    description: Published meal collections
+  - name: content-admin
+    description: Owner-only collection preparation
+paths:
+  /account/access:
+    get:
+      operationId: getAccountAccess
+      tags: [account]
+      summary: Check the signed-in account against the existing server owner allowlist
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Account-specific owner authorization, separate from store purchases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountAccess"
+        "401":
+          description: Sign-in required
+  /content/feed:
+    get:
+      operationId: getContentFeed
+      tags: [content]
+      summary: Current featured collection and past published collections
+      responses:
+        "200":
+          description: Published content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentFeed"
+  /content/admin/collections:
+    get:
+      operationId: listContentCollections
+      tags: [content-admin]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All collections including drafts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContentCollection"
+        "403":
+          description: Owner access required
+    post:
+      operationId: createContentCollection
+      tags: [content-admin]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentCollectionInput"
+      responses:
+        "201":
+          description: Draft created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCollection"
+        "403":
+          description: Owner access required
+  /content/admin/collections/approve-batch:
+    post:
+      operationId: approveContentCollectionsBatch
+      tags: [content-admin]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentCollectionBatchApprovalInput"
+      responses:
+        "200":
+          description: All twelve 2027 monthly collections approved atomically
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCollectionBatchApproval"
+        "400":
+          description: Invalid collection IDs
+        "403":
+          description: Owner access required
+        "409":
+          description: Batch did not pass the all-or-nothing approval checks
+  /content/admin/collections/correct-2027-drinks:
+    post:
+      operationId: correctApproved2027Drinks
+      tags: [content-admin]
+      summary: Atomically correct reviewed drinks in all approved 2027 collections
+      description: Owner-only operation. Requires the exact confirmation phrase and current collection fingerprints. All twelve changes commit together or none do.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectApproved2027DrinksInput"
+      responses:
+        "200":
+          description: All twelve approved collections corrected atomically
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrectedApproved2027Collections"
+        "400":
+          description: Invalid correction request
+        "403":
+          description: Owner access required
+        "409":
+          description: Collections changed or failed a correction safety check; no changes were committed
+  /content/admin/collections/{id}:
+    put:
+      operationId: updateContentCollection
+      tags: [content-admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentCollectionInput"
+      responses:
+        "200":
+          description: Draft updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCollection"
+        "409":
+          description: Approved collections cannot be edited
+    delete:
+      operationId: deleteContentCollection
+      tags: [content-admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Draft deleted
+        "409":
+          description: Approved collections cannot be deleted
+  /content/admin/collections/{id}/approve:
+    post:
+      operationId: approveContentCollection
+      tags: [content-admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Collection approved for scheduled publication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentCollection"
+        "409":
+          description: Invalid schedule or overlapping collection
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /trial/status:
+    get:
+      operationId: getTrialStatus
+      tags: [trial]
+      summary: Get the signed-in account trial status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Account trial status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrialStatus"
+        "401":
+          description: Authentication is required
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    AccountAccess:
+      type: object
+      additionalProperties: false
+      required: [userId, isOwner]
+      properties:
+        userId:
+          type: string
+        isOwner:
+          type: boolean
+    ContentIngredient:
+      type: object
+      required: [id, name, amount, unit, calories, protein, fiber]
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1 }
+        amount: { type: number, minimum: 0 }
+        unit: { type: string, minLength: 1 }
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        fiber: { type: number, minimum: 0 }
+    ContentNutrition:
+      type: object
+      required: [calories, protein, fiber, carbs]
+      properties:
+        calories: { type: number, minimum: 0 }
+        protein: { type: number, minimum: 0 }
+        fiber: { type: number, minimum: 0 }
+        carbs: { type: number, minimum: 0 }
+    ContentMeal:
+      type: object
+      required: [id, category, title, description, image, prepTime, servings, nutrition, ingredients, instructions]
+      properties:
+        id: { type: string, minLength: 1 }
+        category: { type: string, enum: [plan, smoothie, drink] }
+        title: { type: string, minLength: 1 }
+        description: { type: string, minLength: 1 }
+        image: { type: string, format: uri }
+        prepTime: { type: string, minLength: 1 }
+        servings: { type: integer, minimum: 1 }
+        nutrition: { $ref: "#/components/schemas/ContentNutrition" }
+        ingredients:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/ContentIngredient" }
+        instructions:
+          type: array
+          minItems: 1
+          items: { type: string, minLength: 1 }
+    ContentCollectionInput:
+      type: object
+      required: [title, description, startsAt, endsAt, meals]
+      properties:
+        title: { type: string, minLength: 1 }
+        description: { type: string, minLength: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        meals:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/ContentMeal" }
+    ContentCollection:
+      allOf:
+        - $ref: "#/components/schemas/ContentCollectionInput"
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string }
+            status: { type: string, enum: [draft, approved] }
+    ContentCollectionBatchApprovalInput:
+      type: object
+      required: [ids]
+      properties:
+        ids:
+          type: array
+          minItems: 12
+          maxItems: 12
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
+    ContentCollectionBatchApproval:
+      type: object
+      required: [collections]
+      properties:
+        collections:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items: { $ref: "#/components/schemas/ContentCollection" }
+    CorrectApproved2027DrinksInput:
+      type: object
+      additionalProperties: false
+      required: [confirmationPhrase, collections]
+      properties:
+        confirmationPhrase:
+          type: string
+          enum: ["CORRECT 2027 DRINKS"]
+        collections:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items: { $ref: "#/components/schemas/Approved2027DrinkCorrection" }
+    Approved2027DrinkCorrection:
+      type: object
+      additionalProperties: false
+      required: [id, expectedFingerprint, drinks]
+      properties:
+        id: { type: string, minLength: 1 }
+        expectedFingerprint: { type: string, pattern: "^sha256:[0-9a-f]{64}$" }
+        drinks:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: { $ref: "#/components/schemas/ContentMeal" }
+    CorrectedApproved2027Collections:
+      type: object
+      required: [collections]
+      properties:
+        collections:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items: { $ref: "#/components/schemas/ContentCollection" }
+    ContentFeed:
+      type: object
+      required: [serverNow, featured, archive]
+      properties:
+        serverNow: { type: string, format: date-time }
+        featured:
+          oneOf:
+            - $ref: "#/components/schemas/ContentCollection"
+            - type: "null"
+        archive:
+          type: array
+          items: { $ref: "#/components/schemas/ContentCollection" }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    TrialStatus:
+      type: object
+      required: [serverNow, trialStartedAt, trialEndsAt, active, daysRemaining]
+      properties:
+        serverNow:
+          type: string
+          format: date-time
+        trialStartedAt:
+          type: string
+          format: date-time
+        trialEndsAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+        daysRemaining:
+          type: integer
+          minimum: 0
+
